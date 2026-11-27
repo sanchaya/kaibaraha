@@ -64,7 +64,31 @@
           <button class="btn" id="clear" title="Clear the pad">Clear</button>
         </div>
       </div>
-      <div class="paper"><canvas id="pad" aria-label="Handwriting pad"></canvas><div class="hint" id="hint">ಇಲ್ಲಿ ಬರೆಯಿರಿ… <span id="samples"></span></div></div>
+      <div class="reference-tools" aria-label="Manuscript reference image">
+        <div class="reference-intro">
+          <label class="btn upload-btn" for="reference-upload">＋ Add manuscript</label>
+          <input class="file-input" id="reference-upload" type="file" accept="image/*">
+          <span id="reference-name" class="reference-name">Trace over an inscription, palm leaf or document</span>
+        </div>
+        <div class="reference-controls" id="reference-controls" hidden>
+          <div class="mode-switch" aria-label="Canvas mode">
+            <button class="mode-btn active" id="trace-mode" type="button" aria-pressed="true">✎ Trace</button>
+            <button class="mode-btn" id="pan-mode" type="button" aria-pressed="false">✥ Pan</button>
+          </div>
+          <label>Zoom <input id="reference-zoom" type="range" min="50" max="300" value="100"><output id="reference-zoom-value">100%</output></label>
+          <label>Rotate <input id="reference-rotation" type="range" min="-180" max="180" value="0"><output id="reference-rotation-value">0°</output></label>
+          <label>Opacity <input id="reference-opacity" type="range" min="10" max="100" value="72"><output id="reference-opacity-value">72%</output></label>
+          <label>Contrast <input id="reference-contrast" type="range" min="50" max="250" value="120"><output id="reference-contrast-value">120%</output></label>
+          <button class="btn compact" id="reference-reset" type="button">Reset view</button>
+          <button class="btn compact danger" id="reference-remove" type="button">Remove</button>
+        </div>
+        <p class="reference-privacy" id="reference-privacy">The image stays in this browser. Recognition receives only the strokes you draw.</p>
+      </div>
+      <div class="paper trace-mode" id="paper">
+        <img class="reference-image" id="reference-image" alt="Uploaded manuscript reference" hidden>
+        <canvas id="pad" aria-label="Handwriting pad"></canvas>
+        <div class="hint" id="hint">ಇಲ್ಲಿ ಬರೆಯಿರಿ… <span id="samples"></span></div>
+      </div>
       <div class="candidates" id="candidates" aria-live="polite"></div>
       <div class="keys" aria-label="Edit keys">
         <button class="btn" id="backspace" title="Backspace">⌫</button>
@@ -93,6 +117,7 @@
     <h2>ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ / How it works</h2>
     <ol class="pipeline">
       <li><b>Capture</b><span>Pointer Events record every stroke as <code>x, y, time, pressure</code> — finger, mouse, touchpad or stylus.</span></li>
+      <li><b>Trace a source</b><span>Add a local inscription or palm-leaf image, align it with pan, zoom and rotation, then trace above it. The image never enters recognition.</span></li>
       <li><b>Recognise live</b><span>A quarter-second after each stroke the ink (not a picture) goes to a recognizer; the best guess replaces the word in the text box.</span></li>
       <li><b>Choose</b><span>Alternatives appear as chips, native-script results first. Tapping one fixes the word, even after it is accepted.</span></li>
       <li><b>Correct</b><span>jquery.ime gives transliteration and Indic layouts inside the text box, so corrections need no installed keyboard.</span></li>

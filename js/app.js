@@ -7,6 +7,10 @@
       statusEl = $id('status'), dot = $id('dot'), chipsEl = $id('candidates'), countEl = $id('strokeCount'),
       langSel = $id('lang'), engineSel = $id('engine'), commitSel = $id('autocommit'), widthEl = $id('width');
 
+  var paper = $id('paper'), referenceImage = $id('reference-image'), referenceUpload = $id('reference-upload'),
+      referenceControls = $id('reference-controls'), referenceName = $id('reference-name');
+  var reference = { url: '', mode: 'trace', x: 0, y: 0, zoom: 1, rotation: 0, opacity: 0.72, contrast: 1.2, pan: null };
+
   var strokes = [], current = null, t0 = 0, ink = '#111';
   var pending = null;  // {start,end}: textarea range of the word being written — replaced live on every recognition
   var last = null;     // {start,end}: last committed word, so a different candidate can still be picked
@@ -17,6 +21,63 @@
   }
   function lang() { return LANGS.find(function (l) { return l.code === langSel.value; }) || LANGS[0]; }
   function setStatus(msg, state) { statusEl.textContent = msg; dot.className = 'dot' + (state ? ' ' + state : ''); }
+
+  /* ---------- local manuscript reference layer ---------- */
+  function setReferenceMode(mode) {
+    reference.mode = mode;
+    reference.pan = null;
+    paper.classList.toggle('trace-mode', mode === 'trace');
+    paper.classList.toggle('pan-mode', mode === 'pan');
+    paper.classList.remove('is-panning');
+    $id('trace-mode').classList.toggle('active', mode === 'trace');
+    $id('trace-mode').setAttribute('aria-pressed', mode === 'trace');
+    $id('pan-mode').classList.toggle('active', mode === 'pan');
+    $id('pan-mode').setAttribute('aria-pressed', mode === 'pan');
+    setStatus(mode === 'pan' ? 'Pan mode — drag to align the reference' : 'Trace mode — draw over the reference');
+  }
+  function updateReference() {
+    referenceImage.style.transform = 'translate3d(' + reference.x + 'px,' + reference.y + 'px,0) scale(' + reference.zoom + ') rotate(' + reference.rotation + 'deg)';
+    referenceImage.style.opacity = reference.opacity;
+    referenceImage.style.filter = 'contrast(' + reference.contrast + ')';
+    $id('reference-zoom-value').value = Math.round(reference.zoom * 100) + '%';
+    $id('reference-rotation-value').value = reference.rotation + '°';
+    $id('reference-opacity-value').value = Math.round(reference.opacity * 100) + '%';
+    $id('reference-contrast-value').value = Math.round(reference.contrast * 100) + '%';
+  }
+  function resetReferenceView() {
+    reference.x = reference.y = reference.rotation = 0;
+    reference.zoom = 1; reference.opacity = 0.72; reference.contrast = 1.2;
+    $id('reference-zoom').value = 100; $id('reference-rotation').value = 0;
+    $id('reference-opacity').value = 72; $id('reference-contrast').value = 120;
+    updateReference();
+  }
+  function removeReference() {
+    if (reference.url) URL.revokeObjectURL(reference.url);
+    reference.url = ''; referenceImage.removeAttribute('src'); referenceImage.hidden = true;
+    referenceControls.hidden = true; referenceName.textContent = 'Trace over an inscription, palm leaf or document';
+    resetReferenceView(); setReferenceMode('trace'); setStatus('Reference removed — ready to write');
+  }
+  referenceUpload.addEventListener('change', function () {
+    var file = referenceUpload.files && referenceUpload.files[0];
+    if (!file) return;
+    if (!file.type || file.type.indexOf('image/') !== 0) { setStatus('Choose an image file', 'err'); return; }
+    if (reference.url) URL.revokeObjectURL(reference.url);
+    reference.url = URL.createObjectURL(file);
+    referenceImage.onload = function () {
+      referenceImage.hidden = false; referenceControls.hidden = false; referenceName.textContent = file.name;
+      resetReferenceView(); setReferenceMode('trace');
+    };
+    referenceImage.onerror = function () { removeReference(); setStatus('This image could not be opened', 'err'); };
+    referenceImage.src = reference.url;
+    referenceUpload.value = '';
+  });
+  $id('trace-mode').onclick = function () { setReferenceMode('trace'); };
+  $id('pan-mode').onclick = function () { setReferenceMode('pan'); };
+  $id('reference-reset').onclick = function () { resetReferenceView(); setStatus('Reference view reset'); };
+  $id('reference-remove').onclick = removeReference;
+  [['reference-zoom', 'zoom', 100], ['reference-rotation', 'rotation', 1], ['reference-opacity', 'opacity', 100], ['reference-contrast', 'contrast', 100]].forEach(function (item) {
+    $id(item[0]).addEventListener('input', function () { reference[item[1]] = +this.value / item[2]; updateReference(); });
+  });
 
   /* ---------- settings ---------- */
   LANGS.forEach(function (l) { langSel.add(new Option(l.name + ' — ' + l.en, l.code)); });
@@ -82,6 +143,12 @@
   canvas.addEventListener('pointerdown', function (e) {
     if (e.button > 0) return;
     e.preventDefault();
+    if (reference.url && reference.mode === 'pan') {
+      canvas.setPointerCapture(e.pointerId);
+      reference.pan = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: reference.x, oy: reference.y };
+      paper.classList.add('is-panning');
+      return;
+    }
     clearTimeout(commitTimer);
     canvas.setPointerCapture(e.pointerId);
     if (!strokes.length) {
@@ -92,6 +159,13 @@
     hint.hidden = true; prep(); dotAt(current[0], current.type);
   });
   canvas.addEventListener('pointermove', function (e) {
+    if (reference.pan && reference.pan.id === e.pointerId) {
+      e.preventDefault();
+      reference.x = reference.pan.ox + e.clientX - reference.pan.x;
+      reference.y = reference.pan.oy + e.clientY - reference.pan.y;
+      updateReference();
+      return;
+    }
     if (!current) return;
     e.preventDefault();
     var evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
@@ -107,8 +181,14 @@
     recTimer = setTimeout(function () { inflight = recognize(); }, C.debounceMs);
     scheduleCommit();
   }
-  canvas.addEventListener('pointerup', endStroke);
-  canvas.addEventListener('pointercancel', endStroke);
+  function endPointer(e) {
+    if (reference.pan && reference.pan.id === e.pointerId) {
+      reference.pan = null; paper.classList.remove('is-panning'); setStatus('Reference aligned — switch to Trace to write'); return;
+    }
+    endStroke();
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
   window.addEventListener('resize', resize);
 
   /* ---------- live recognition ---------- */

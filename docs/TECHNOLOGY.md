@@ -9,6 +9,8 @@ It is a static site with no build step and no backend of its own. It can be host
 ## 1. Architecture
 
 ```
+ Local source image ──► Reference layer (never sent)
+                               │
  Pointer Events ──► Stroke store ──► Recognizer chain ──► Candidate ranker ──► Textarea (live range)
  (pen/touch/mouse)   [[x,y,t,p]]      on-device │ online │ OCR   native script first    ▲
                                                                                         │
@@ -31,6 +33,12 @@ It is a static site with no build step and no backend of its own. It can be host
 - **`getCoalescedEvents()`** recovers the intermediate stylus samples that browsers merge between frames. This makes curves smoother, which matters for Kannada's loops and vowel signs (ಗುಣಿತಾಕ್ಷರ).
 - Each point is stored as `{x, y, t, p}`: CSS pixels, milliseconds since the word began, and pen pressure. Pressure only changes how thick the line is drawn on screen. Recognizers get geometry and timing.
 - The canvas is scaled for the device pixel ratio (DPR-aware), so lines stay sharp on retina screens and tablets.
+
+### Tracing inscriptions and manuscripts
+
+The optional reference layer accepts a local image through the browser's file picker and displays it under the transparent ink canvas. Trace and Pan are explicit modes: Trace sends Pointer Events to the stroke store, while Pan moves the reference image one-to-one with the pointer. Zoom, rotation, opacity and contrast are CSS transforms/filters and do not alter the original file.
+
+The app creates a temporary `blob:` URL for the selected file and revokes it when the image is replaced or removed. The reference pixels are never merged into `renderInk()` and never enter a recognizer request. Online engines receive only the geometry and timing of the newly drawn strokes.
 
 ## 3. Online (stroke) recognition vs image OCR
 
@@ -113,6 +121,7 @@ Check that the recognizer accepts the code (`hw`, if it differs from `code`) and
 
 - `native` and `tesseract` keep the ink on the device.
 - `google` sends stroke coordinates, but no text and no identifiers, to Google. The UI shows which engine answered.
+- A locally selected manuscript/reference image never leaves the browser and is excluded from both stroke requests and the OCR fallback image.
 - To keep everything on Sanchaya infrastructure, set `sanchayaEndpoint` and remove `google` from `engineOrder`.
 
 ## 10. Roadmap toward a Sanchaya-owned recognizer

@@ -2,6 +2,8 @@
 
 Write with a stylus, finger, mouse or touchpad. Each word is recognised **as you write** and appears in the text box as editable Unicode. Fix anything with candidate chips, on-screen keys or jquery.ime (transliteration, KGP/Nudi, InScript). No installed Indic keyboard is needed.
 
+For inscriptions, palm leaves and other source documents, add a local image beneath the pad, align it with pan, zoom, rotation, opacity and contrast controls, then trace the characters above it. The source image stays in the browser; only the new pen strokes enter the recognition pipeline.
+
 Languages: Kannada, English, Hindi, Sanskrit, Marathi, Tamil, Telugu, Malayalam, Bengali, Gujarati, Punjabi, Odia and Urdu. To add one, add a row to `js/languages.js`.
 
 ## Run locally
