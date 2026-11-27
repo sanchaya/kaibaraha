@@ -1,2 +1,8 @@
 .DS_Store
+.ignore
 graft/
+assets/
+output/
+tmp/
+poster.html
+scripts/

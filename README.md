@@ -1,41 +1,28 @@
-# ಕೈಬರಹ ಸಂಚಯ · Kaibaraha Sanchaya
+# ಕೈಬರಹ ಸಂಚಯ — Kaibaraha Sanchaya
 
-A browser-based multilingual handwriting-to-Unicode workbench. People can write with a stylus, finger, trackpad, or mouse; recognition runs after each stroke; and the Unicode result can be corrected with jQuery.IME using either a physical keyboard or the built-in on-screen transliteration pad.
+Write with a stylus, finger, mouse or touchpad. Each word is recognised **as you write** and appears in the text box as editable Unicode. Fix anything with candidate chips, on-screen keys or jquery.ime (transliteration, KGP/Nudi, InScript). No installed Indic keyboard is needed.
+
+Languages: Kannada, English, Hindi, Sanskrit, Marathi, Tamil, Telugu, Malayalam, Bengali, Gujarati, Punjabi, Odia and Urdu. To add one, add a row to `js/languages.js`.
 
 ## Run locally
 
-The recognition and IME libraries are loaded from a CDN, so serve the folder over HTTP:
-
 ```bash
-python3 -m http.server 8080
+python3 -m http.server 8080   # then open http://localhost:8080
+node --test test/*.test.js    # unit tests
 ```
 
-Open `http://localhost:8080`.
+## Deploy
 
-## What the prototype includes
+This is a static folder with no build step. Upload it to any static host, for example `kaibaraha.sanchaya.net` on GitHub Pages, Cloudflare Pages or Coolify. All settings are in the `KAIBARAHA_CONFIG` block in `index.html`:
 
-- Pressure-aware, high-DPI vector ink using Pointer Events and pointer capture
-- Coalesced pointer samples for smoother pen strokes
-- Automatic recognition 650 ms after the latest completed stroke
-- Stale-result protection when a newer stroke arrives during recognition
-- One reusable Tesseract worker per selected language
-- Kannada, Hindi, Tamil, Telugu, Malayalam, Bangla, Gujarati, Punjabi, Odia, Marathi, and English selectors
-- Editable Unicode output with jQuery.IME correction
-- On-screen transliteration keys that call the selected jQuery.IME engine directly
-- Undo, clear, Unicode copy, and high-resolution ink export
-- Responsive layout, focus states, reduced-motion/transparency support, and live status announcements
-- Local copies of the public Fonts Sanchaya logo and favicon for visual consistency
+| Key | Default | Meaning |
+|---|---|---|
+| `sanchayaEndpoint` | `null` | Your own recognizer, using the same JSON as Google. When set, it is preferred |
+| `engineOrder` | sanchaya, native, google, tesseract | The order in which Auto mode tries recognizers |
+| `debounceMs` | 250 | Pause after a stroke before live recognition starts |
+| `autoCommitMs` | 1500 | Idle time before a word is accepted (0 = accept manually) |
+| `autoSpace` | true | Add a space after each accepted word |
 
-## Important accuracy note
+For the architecture, recognizer engines, wire protocol, privacy and roadmap, see **[docs/TECHNOLOGY.md](docs/TECHNOLOGY.md)**.
 
-Tesseract is an OCR engine, not an online handwriting recognizer. It makes this static prototype deployable and proves the ink → recognition → Unicode → IME correction loop, but it will not deliver production-grade freehand accuracy for every script. The app isolates recognition so a stroke-native model or API can replace the Tesseract adapter without rebuilding the writing experience.
-
-See [TECHNOLOGY.md](TECHNOLOGY.md) for the production architecture, model contract, privacy model, and rollout plan.
-
-## Third-party components
-
-- Tesseract.js v5 and language data are loaded from jsDelivr.
-- jQuery 3.7.1 and Wikimedia jQuery.IME are loaded from jsDelivr.
-- Fonts Sanchaya brand assets were sourced from `fonts.sanchaya.net` for consistent Sanchaya project identity.
-
-Pin and self-host these dependencies before production deployment. Review each dependency and asset license as part of release approval.
+Branding (logo, colours, nav and footer) follows fonts.sanchaya.net. jquery.ime is © Wikimedia (MIT/GPL) and is vendored in `vendor/jquery.ime`.

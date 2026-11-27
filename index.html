@@ -3,60 +3,125 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="description" content="Write naturally with a stylus, finger, trackpad or mouse and turn handwriting into editable Unicode text.">
+  <title>ಕೈಬರಹ ಸಂಚಯ — Kaibaraha Sanchaya</title>
+  <meta name="description" content="Write with a stylus, finger, mouse or touchpad and get editable Unicode text in Kannada and other languages. A Sanchaya project.">
   <meta name="theme-color" content="#ffffff">
-  <title>ಕೈಬರಹ ಸಂಚಯ · Kaibaraha Sanchaya</title>
-  <link rel="icon" type="image/png" href="assets/favicon-32x32.png">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wikimedia/jquery.ime@master/css/jquery.ime.css">
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/gh/wikimedia/jquery.ime@master/src/jquery.ime.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/gh/wikimedia/jquery.ime@master/src/jquery.ime.selector.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/gh/wikimedia/jquery.ime@master/src/jquery.ime.preferences.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/gh/wikimedia/jquery.ime@master/src/jquery.ime.inputmethods.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="icon" type="image/png" href="img/favicon-32x32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&display=swap">
+  <link rel="stylesheet" href="vendor/jquery.ime/css/jquery.ime.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    // Deployment settings — the only place to edit when hosting.
+    window.KAIBARAHA_CONFIG = {
+      defaultLang: 'kn',
+      googleEndpoint: 'https://inputtools.google.com/request?ime=handwriting&app=sanchaya&cs=1&oe=UTF-8',
+      sanchayaEndpoint: null,          // e.g. 'https://kaibaraha-api.sanchaya.net/request' — same JSON as Google; preferred when set
+      engineOrder: ['sanchaya', 'native', 'google', 'tesseract'], // “Auto” tries these in order
+      debounceMs: 250,                 // pause after a stroke before live recognition
+      autoCommitMs: 1500,              // idle time before a word is accepted and the pad clears (0 = manual)
+      autoSpace: true,                 // add a space after each committed word
+      maxCandidates: 8,
+      imePath: 'vendor/jquery.ime/'
+    };
+  </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="shell nav">
-      <a class="brand" href="https://fonts.sanchaya.net/" aria-label="Fonts Sanchaya home"><img src="assets/sanchaya-logo.png" alt="Fonts Sanchaya"></a>
-      <div class="product-name"><span>ಕೈಬರಹ ಸಂಚಯ</span><small>KAIBARAHA SANCHAYA</small></div>
-      <nav class="nav-links" aria-label="Sanchaya links"><a href="https://fonts.sanchaya.net/">ಫಾಂಟ್ಗಳು</a><a href="https://fonts.sanchaya.net/help">Help</a><a href="https://sanchaya.org/">ಸಂಚಯ</a></nav>
-    </div>
+<nav class="topnav">
+  <a class="brand" href="./" aria-label="ಕೈಬರಹ ಸಂಚಯ home">
+    <img src="img/app-icon-light.png" alt="ಸಂಚಯ" class="nav-logo">
+    <span class="nav-tagline">ಕೈಬರಹ ಸಂಚಯ — ಕೈಬರಹದಿಂದ ಯುನಿಕೋಡ್ ಪಠ್ಯಕ್ಕೆ</span>
+  </a>
+  <div class="menu-items">
+    <a href="#how">ತಂತ್ರಜ್ಞಾನ</a>
+    <a href="https://fonts.sanchaya.net/" target="_blank" rel="noopener">ಫಾಂಟ್ಸ್ ಸಂಚಯ</a>
+    <a href="https://converter.sanchaya.net/" target="_blank" rel="noopener">Converter</a>
+    <a href="https://sanchaya.org/" target="_blank" rel="noopener">ಸಂಚಯ</a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="hero">
+    <h1>ಕೈಬರಹ ಸಂಚಯ</h1>
+    <p class="lead">ಬರೆಯಿರಿ — ಯುನಿಕೋಡ್ ಪಠ್ಯ ತಕ್ಷಣ ಮೂಡುತ್ತದೆ. Write with a stylus, finger, mouse or touchpad; each word is recognised as you write and lands in the text box as editable Unicode. Fix anything with the candidate list or the built-in transliteration keyboard — no Kannada keyboard needed.</p>
   </header>
 
-  <main>
-    <section class="hero shell">
-      <div><p class="eyebrow">Sanchaya language technology</p><h1>ಬರೆಯಿರಿ. ಅದು ಯುನಿಕೋಡ್ ಆಗಲಿ.</h1><p class="lede">Write naturally with a stylus, finger, trackpad or mouse. Your handwriting is recognized after every stroke and appears as editable Unicode text.</p></div>
-      <div class="hero-badge" aria-label="Input methods supported"><span class="badge-icon" aria-hidden="true">✒</span><div><strong>One surface</strong><small>Pen · Touch · Mouse</small></div></div>
-    </section>
+  <section class="toolbar" aria-label="Settings">
+    <label>ಭಾಷೆ / Language <select id="lang"></select></label>
+    <label>Engine <select id="engine"><option value="auto">Auto (best available)</option></select></label>
+    <label>Auto-accept <select id="autocommit">
+      <option value="0">Off — tap ✓</option><option value="1000">1 s</option><option value="1500">1.5 s</option><option value="2500">2.5 s</option><option value="4000">4 s</option>
+    </select></label>
+    <label>Pen <input id="width" type="range" min="2" max="14" value="5"></label>
+  </section>
 
-    <section class="workspace shell" aria-label="Handwriting recognition workspace">
-      <article class="panel writing-panel">
-        <div class="panel-header"><div><p class="step">01 · WRITE</p><h2>Handwriting pad</h2></div><div class="toolbar" role="toolbar" aria-label="Drawing tools"><label class="width-control" for="pen-width"><span>Stroke</span><input id="pen-width" type="range" min="2" max="16" value="6" aria-label="Pen width"></label><button class="icon-button" id="undo" type="button" title="Undo last stroke" aria-label="Undo last stroke">↶</button><button class="text-button" id="clear" type="button">Clear</button></div></div>
-        <div class="canvas-frame" id="canvas-frame"><canvas id="pad" aria-label="Handwriting canvas. Draw with a pen, touch or mouse."></canvas><div class="guide" id="guide" aria-hidden="true"><span>ಅ</span><p>Write here</p></div><div class="baseline" aria-hidden="true"></div></div>
-        <div class="canvas-footer" aria-live="polite"><span class="status"><i class="status-dot" id="status-dot"></i><span id="status">Ready to write</span></span><span id="stroke-count">0 strokes</span></div>
-      </article>
-
-      <article class="panel result-panel">
-        <div class="panel-header result-head"><div><p class="step">02 · RECOGNIZE & CORRECT</p><h2>Unicode text</h2></div><label class="select-label" for="language">Language<select id="language"><option value="kn" data-ocr="kan" selected>ಕನ್ನಡ · Kannada</option><option value="hi" data-ocr="hin">हिन्दी · Hindi</option><option value="ta" data-ocr="tam">தமிழ் · Tamil</option><option value="te" data-ocr="tel">తెలుగు · Telugu</option><option value="ml" data-ocr="mal">മലയാളം · Malayalam</option><option value="bn" data-ocr="ben">বাংলা · Bangla</option><option value="gu" data-ocr="guj">ગુજરાતી · Gujarati</option><option value="pa" data-ocr="pan">ਪੰਜਾਬੀ · Punjabi</option><option value="or" data-ocr="ori">ଓଡ଼ିଆ · Odia</option><option value="mr" data-ocr="mar">मराठी · Marathi</option><option value="en" data-ocr="eng">English</option></select></label></div>
-        <div class="result-body">
-          <label class="sr-only" for="output">Recognized Unicode text</label><textarea id="output" class="ime-position-inside" lang="kn" spellcheck="true" placeholder="Your recognized text will appear here…"></textarea>
-          <div class="recognition-meta"><span id="confidence">Recognition begins automatically after a stroke.</span><button id="recognize" class="link-button" type="button">Recognize now</button></div>
-          <div class="candidate-area" id="candidate-area" hidden><div class="section-label"><span>Recognition candidates</span><small>Tap to replace the selected text</small></div><div class="candidates" id="candidates"></div></div>
-          <div class="correction-area"><div class="section-label"><span>IME correction pad</span><small id="ime-label">Loading input method…</small></div><div class="virtual-keys" id="virtual-keys" aria-label="On-screen transliteration keys"></div><div class="correction-actions"><button class="text-button" id="space-key" type="button">Space</button><button class="text-button" id="backspace-key" type="button">⌫ Delete</button><span>Tap Roman keys or type normally; jQuery.IME applies the selected language rules.</span></div></div>
-          <div class="primary-actions"><button class="primary-button" id="copy" type="button"><span aria-hidden="true">⎘</span> Copy Unicode</button><button class="secondary-button" id="download" type="button">Save ink as PNG</button></div>
+  <section class="grid">
+    <div class="card">
+      <div class="cardhead">
+        <h2>ಕೈಬರಹ / Write</h2>
+        <div class="tools">
+          <button class="btn" id="undo" title="Undo last stroke">↶ Undo</button>
+          <button class="btn" id="clear" title="Clear the pad">Clear</button>
         </div>
-      </article>
-    </section>
+      </div>
+      <div class="paper"><canvas id="pad" aria-label="Handwriting pad"></canvas><div class="hint" id="hint">ಇಲ್ಲಿ ಬರೆಯಿರಿ… <span id="samples"></span></div></div>
+      <div class="candidates" id="candidates" aria-live="polite"></div>
+      <div class="keys" aria-label="Edit keys">
+        <button class="btn" id="backspace" title="Backspace">⌫</button>
+        <button class="btn grow" id="space" title="Space">Space</button>
+        <button class="btn" id="newline" title="New line">↵</button>
+        <button class="btn primary" id="commit" title="Accept word">✓ Accept</button>
+      </div>
+      <div class="status"><span><span class="dot" id="dot"></span><span id="status">Ready — mouse, touch &amp; stylus</span></span><span id="strokeCount">0 strokes</span></div>
+    </div>
 
-    <section class="how-it-works shell" aria-labelledby="how-title"><div><p class="eyebrow">THE PIPELINE</p><h2 id="how-title">Ink first. Unicode throughout.</h2></div><ol><li><span>1</span><div><strong>Capture</strong><p>Pointer Events record pressure-aware vector strokes without blocking the drawing loop.</p></div></li><li><span>2</span><div><strong>Recognize</strong><p>A debounced recognizer adapter receives a normalized image or the original stroke data.</p></div></li><li><span>3</span><div><strong>Correct</strong><p>Unicode candidates and jQuery.IME stay editable without requiring a system keyboard layout.</p></div></li></ol></section>
-  </main>
+    <aside class="card">
+      <div class="cardhead"><h2>ಪಠ್ಯ / Unicode text</h2></div>
+      <div class="result">
+        <textarea id="output" class="output" placeholder="ಗುರುತಿಸಿದ ಪಠ್ಯ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ…" spellcheck="false"></textarea>
+        <p class="muted small">Type to correct: the keyboard icon on the text box picks an input method (Transliteration, KGP/Nudi, InScript…). <kbd>Ctrl</kbd>+<kbd>M</kbd> toggles it.</p>
+        <div class="actions">
+          <button class="btn primary" id="copy">Copy</button>
+          <button class="btn" id="download">Download .txt</button>
+          <button class="btn" id="cleartext">Clear text</button>
+        </div>
+      </div>
+    </aside>
+  </section>
 
-  <footer><div class="shell footer-inner"><span>ಕೈಬರಹ ಸಂಚಯ · An experimental Sanchaya tool</span><a href="TECHNOLOGY.md">Technology & production architecture →</a></div></footer>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <noscript>This tool needs JavaScript for drawing, recognition and input-method correction.</noscript>
+  <section class="how" id="how">
+    <h2>ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ / How it works</h2>
+    <ol class="pipeline">
+      <li><b>Capture</b><span>Pointer Events record every stroke as <code>x, y, time, pressure</code> — finger, mouse, touchpad or stylus.</span></li>
+      <li><b>Recognise live</b><span>A quarter-second after each stroke the ink (not a picture) goes to a recognizer; the best guess replaces the word in the text box.</span></li>
+      <li><b>Choose</b><span>Alternatives appear as chips, native-script results first. Tapping one fixes the word, even after it is accepted.</span></li>
+      <li><b>Correct</b><span>jquery.ime gives transliteration and Indic layouts inside the text box, so corrections need no installed keyboard.</span></li>
+    </ol>
+    <div class="engines">
+      <div><b>On-device</b><span>W3C Handwriting Recognition API — private, used automatically where the browser supports it.</span></div>
+      <div><b>Online</b><span>Stroke-based recognition over a small JSON protocol (Google Input Tools today; a Sanchaya-hosted model can replace it without UI changes).</span></div>
+      <div><b>Offline fallback</b><span>Tesseract OCR on the rendered ink — works without the network, lower accuracy.</span></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-links">
+    <a href="https://fonts.sanchaya.net/" target="_blank" rel="noopener">ಫಾಂಟ್ಸ್ ಸಂಚಯ</a>
+    <a href="https://sanchaya.org/" target="_blank" rel="noopener">ಸಂಚಯ</a>
+    <a href="https://sanchifoundation.org/" target="_blank" rel="noopener">ಸಂಚಿ ಫೌಂಡೇಶನ್</a>
+  </div>
+  <div class="footer-copyright">&copy; 2026 ಸಂಚಯ ಮತ್ತು ಸಂಚಿ ಫೌಂಡೇಶನ್</div>
+</footer>
+
+<script src="vendor/jquery-3.7.1.min.js"></script>
+<script src="vendor/jquery.ime/src/jquery.ime.js"></script>
+<script src="vendor/jquery.ime/src/jquery.ime.selector.js"></script>
+<script src="vendor/jquery.ime/src/jquery.ime.preferences.js"></script>
+<script src="vendor/jquery.ime/src/jquery.ime.inputmethods.js"></script>
+<script src="js/core.js"></script>
+<script src="js/languages.js"></script>
+<script src="js/recognizers.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
